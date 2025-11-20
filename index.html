@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedSurge Reviewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .question-navigator {
+            position: sticky;
+            top: 20px;
+            width: 200px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .navigator-title {
+            font-weight: bold;
+            color: #7c3aed;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            text-align: center;
+        }
+
+        .question-numbers {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .question-number-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .question-number-btn:hover {
+            transform: scale(1.1);
+            border-color: #a78bfa;
+        }
+
+        .question-number-btn.answered {
+            background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 100%);
+            color: white;
+            border-color: #7c3aed;
+        }
+
+        .question-number-btn.current {
+            border-color: #7c3aed;
+            border-width: 3px;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+
+        .navigator-legend {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #e5e7eb;
+            font-size: 0.85em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: #6b7280;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid #e5e7eb;
+            background: white;
+        }
+
+        .legend-box.answered {
+            background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 100%);
+            border-color: #7c3aed;
+        }
+
+        .legend-box.current {
+            border-color: #7c3aed;
+            border-width: 3px;
+        }
+
+        .container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .hide-navigator {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .main-wrapper {
+                flex-direction: column;
+            }
+
+            .question-navigator {
+                position: relative;
+                width: 100%;
+                top: 0;
+            }
+
+            .question-numbers {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .question-container {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #ffeef8 0%, #e0f2fe 100%);
+            border-radius: 15px;
+            border-left: 5px solid #a78bfa;
+            transition: transform 0.2s ease;
+        }
+
+        .question-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(167, 139, 250, 0.2);
+        }
+
+        .question-number {
+            color: #7c3aed;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 12px;
+        }
+
+        .question-text {
+            color: #374151;
+            margin-bottom: 18px;
+            line-height: 1.7;
+            font-size: 1.05em;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option:hover {
+            background: rgba(255, 255, 255, 1);
+            border-color: #c4b5fd;
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(167, 139, 250, 0.15);
+        }
+
+        .option input[type="radio"] {
+            margin-right: 12px;
+            accent-color: #a78bfa;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .option label {
+            cursor: pointer;
+            color: #4b5563;
+            flex: 1;
+        }
+
+        .option input[type="radio"]:checked + span {
+            color: #7c3aed;
+            font-weight: 600;
+        }
+
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 30px;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.5);
+        }
+
+        .submit-btn:disabled {
+            background: #d1d5db;
+            color: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .result-container {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        .result-container h2 {
+            color: #7c3aed;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .score {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 30px 0;
+        }
+
+        .score-text {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #4b5563;
+        }
+
+        .passing {
+            color: #10b981;
+        }
+
+        .failing {
+            color: #ef4444;
+        }
+
+        .restart-btn {
+            display: inline-block;
+            padding: 15px 50px;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 25px;
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4);
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+        }
+
+        .review-btn {
+            display: inline-block;
+            padding: 15px 50px;
+            background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);
+        }
+
+        .review-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.5);
+        }
+
+        .review-container {
+            display: none;
+            padding: 20px 0;
+        }
+
+        .review-container.show {
+            display: block;
+        }
+
+        .review-question {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 15px;
+            border-left: 5px solid #d1d5db;
+        }
+
+        .review-question.correct {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border-left-color: #10b981;
+        }
+
+        .review-question.incorrect {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-left-color: #ef4444;
+        }
+
+        .review-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .review-status {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .review-status.correct {
+            color: #065f46;
+        }
+
+        .review-status.incorrect {
+            color: #991b1b;
+        }
+
+        .review-question-text {
+            color: #374151;
+            margin-bottom: 15px;
+            line-height: 1.7;
+            font-size: 1.05em;
+        }
+
+        .review-answer {
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .review-answer.user-answer {
+            border: 2px solid #7c3aed;
+            background: rgba(167, 139, 250, 0.1);
+        }
+
+        .review-answer.correct-answer {
+            border: 2px solid #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            font-weight: 600;
+        }
+
+        .review-answer.wrong-answer {
+            border: 2px solid #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .answer-label {
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .answer-label.your-answer {
+            color: #7c3aed;
+        }
+
+        .answer-label.correct-label {
+            color: #059669;
+        }
+
+        .back-to-results {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #6b7280;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .back-to-results:hover {
+            background: #4b5563;
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(167, 139, 250, 0.1);
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #a78bfa 0%, #7c3aed 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .exam-container {
+            display: block;
+        }
+
+        .exam-container.hide {
+            display: none;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            margin: 15px 0;
+            font-size: 1.1em;
+        }
+
+        .badge-pass {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+        }
+
+        .badge-fail {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .question-text {
+                font-size: 1em;
+            }
+
+            .score {
+                font-size: 3em;
+            }
+
+            .question-numbers {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div class="question-navigator" id="questionNavigator">
+            <div class="navigator-title">Questions</div>
+            <div class="question-numbers" id="questionNumbers"></div>
+            <div class="navigator-legend">
+                <div class="legend-item">
+                    <div class="legend-box"></div>
+                    <span>Unanswered</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box answered"></div>
+                    <span>Answered</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box current"></div>
+                    <span>Current</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+        <h1>MedSurge Reviewer</h1>
+        <p class="subtitle">Goodluckiee babi, Iloveyouu!</p>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="exam-container" id="examContainer">
+            <form id="examForm"></form>
+            <button type="button" class="submit-btn" id="submitBtn">Submit Exam</button>
+        </div>
+
+        <div class="result-container" id="resultContainer">
+            <h2>Exam Results</h2>
+            <div class="score" id="scoreDisplay"></div>
+            <div class="score-text" id="scoreText"></div>
+            <button class="review-btn" id="reviewBtn">Review Answers</button>
+            <button class="restart-btn" id="restartBtn">Retake Exam</button>
+        </div>
+
+        <div class="review-container" id="reviewContainer">
+            <button class="back-to-results" id="backToResults">← Back to Results</button>
+            <h2 style="color: #7c3aed; margin-bottom: 30px;">Answer Review</h2>
+            <div id="reviewContent"></div>
+            <button class="restart-btn" id="restartBtn2" style="margin-top: 20px;">Retake Exam</button>
+        </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "Nurse Maria is explaining to her patient, Mrs. Johnson, the concept of osmotic pressure and how it affects fluid balance in the body. Through which process is osmotic pressure generated?",
+                options: ["Filtration", "Diffusion", "Osmosis", "Active transport"],
+                answer: 2
+            },
+            {
+                q: "Nurse Carter is caring for Mr. Jenkins, who has been diagnosed with metabolic acidosis. What treatment should Nurse Carter expect the healthcare provider to prescribe?",
+                options: ["Potassium", "Bronchodilator", "Sodium bicarbonate", "Serum sodium level"],
+                answer: 2
+            },
+            {
+                q: "Nurse Alex is creating a care plan for Mr. Jenkins, who has been diagnosed with hyperphosphatemia. To help manage this condition, Nurse Alex needs to recommend an appropriate intervention. Which of the following should be encouraged?",
+                options: ["Vitamin D supplements", "Sodium phosphate (Fleets phospho-soda)", "Milk", "Aluminum hydroxide (Amphojel)"],
+                answer: 3
+            },
+            {
+                q: "Nurse Green is caring for Mrs. Walker, who presents with a very dry mouth, skin, and mucous membranes, and has been diagnosed with dehydration. To effectively manage Mrs. Walker's fluid volume deficit, which nursing intervention should Nurse Green prioritize?",
+                options: ["Administering IV therapy at a keep-vein-open rate.", "Weighing the patient weekly at various times.", "Monitoring the patient's urinary intake", "Keeping track of arterial blood gas (ABG)"],
+                answer: 0
+            },
+            {
+                q: "Nurse Lopez is caring for Mrs. Daniels, who has been diagnosed with hypermagnesemia. As part of the treatment plan, the physician orders calcium gluconate. What is the primary purpose of administering this medication to a patient with hypermagnesemia?",
+                options: ["To increase the patient's calcium levels.", "To decrease the magnesium levels.", "To reduce the patient's calcium levels.", "To counteract the cardiac effects of magnesium."],
+                answer: 3
+            },
+            {
+                q: "Nurse Carter is evaluating Mr. Roberts for signs of fluid volume overload. As she conducts her assessment, which finding would she most likely observe?",
+                options: ["Vesicular breath sounds.", "A bounding pulse.", "Poor skin turgor.", "Flat neck veins."],
+                answer: 1
+            },
+            {
+                q: "Nurse Miller is assessing Mrs. Thompson, who has been diagnosed with elevated magnesium levels. Which clinical manifestation should prompt Nurse Miller to suspect hypermagnesemia?",
+                options: ["Hypertension", "Muscle weakness", "Hyperreflexia", "Tachycardia"],
+                answer: 1
+            },
+            {
+                q: "Nurse Sophie is keeping track of the daily weight of Mr. Anderson, a 60-year-old patient with fluid volume deficit (FVD). She knows to be vigilant for significant fluid loss when the weight loss surpasses what threshold?",
+                options: ["1 kg in 24 hours", "2 kg in 24 hours", "0.5 kg in 24 hours", "3 kg in 24 hours"],
+                answer: 0
+            },
+            {
+                q: "Nurse Daniels is planning the care for Mr. Reynolds, who is currently receiving furosemide and Digoxin. Which laboratory value is most crucial for Nurse Daniels to assess?",
+                options: ["Sodium level.", "Magnesium level.", "Potassium level.", "Calcium level."],
+                answer: 2
+            },
+            {
+                q: "Nurse Taylor is caring for Mr. Lewis, who has experienced significant fluid loss. She knows that aldosterone secretion in response to this fluid loss can lead to specific electrolyte imbalances. Which of the following electrolyte imbalances is likely to occur?",
+                options: ["The occurrence of hyponatremia.", "The onset of hyperkalemia.", "The emergence of hypernatremia.", "The development of hypokalemia."],
+                answer: 3
+            },
+            {
+                q: "Nurse Karen is explaining to her patient, Mr. Smith, the composition of extracellular fluid. To help him understand what plays a significant role. In the extracellular fluid, sodium is classified as which of the following?",
+                options: ["Compound", "Cation", "Ion", "Anion"],
+                answer: 1
+            },
+            {
+                q: "Nurse Thompson is reviewing lab results for Mr. Harris. His sodium level is reported to be 170 mEq/L. To accurately assess Mr. Harris, Nurse Thompson needs to identify the clinical manifestations associated with this sodium imbalance. What signs and symptoms should she expect?",
+                options: ["Involuntary muscle twitching and tetany.", "Sweet-smelling breath and deep, labored breathing.", "Dehydrated skin turgor and increased thirst.", "General muscle weakness and tingling sensations."],
+                answer: 2
+            },
+            {
+                q: "Nurse Lila is reviewing the lab results of a patient admitted with respiratory issues. She needs to ensure that the blood pH falls within the normal range. What is the normal range for venous blood pH?",
+                options: ["Within the range of 7.0 to 8.0", "From 7.35 to 7.45", "From 6.8 to 7.2", "Between 7.31 and 7.41"],
+                answer: 1
+            },
+            {
+                q: "Nurse Rivera is reviewing lab results for Mr. Johnson, who has a potassium level of 6.5 mEq/L. To address this hyperkalemia, which medication should Nurse Rivera anticipate administering?",
+                options: ["Sodium tablets.", "Calcium gluconate.", "Potassium supplements.", "Kayexalate."],
+                answer: 3
+            },
+            {
+                q: "Nurse Emily is assessing Ms. Davis, a patient with suspected hypercalcemia. As she conducts her assessment, which of the following findings is she most likely to observe?",
+                options: ["Prolonged QRS complex.", "Petechiae", "Urinary calculi", "Tetany"],
+                answer: 2
+            },
+            {
+                q: "Nurse Jasmine is assessing Mr. Roberts, a 70-year-old patient, for electrolyte imbalances. She knows that hyponatremia can be caused by various factors. What are the possible etiologies for hyponatremia?",
+                options: ["Profuse sweating (diaphoresis).", "All of the choices.", "Excessive water gain.", "Diuretic therapy."],
+                answer: 1
+            },
+            {
+                q: "Nurse Patel is reviewing electrolyte functions with her patient, Mr. Smith. To explain the role of various electrolytes, Nurse Patel identifies the key electrolyte that primarily determines the concentration of extracellular fluid. Which electrolyte should she mention?",
+                options: ["Phosphate", "Sodium", "Chloride", "Potassium"],
+                answer: 1
+            },
+            {
+                q: "Nurse Alex is evaluating Mr. Green, a 72-year-old patient who recently underwent surgery. To assess the effectiveness of Mr. Green's respiratory system, which parameter should Nurse Alex check?",
+                options: ["The patient's pulse.", "Pulse oximetry readings.", "Arterial blood gas results.", "The patient's respiratory rate."],
+                answer: 2
+            },
+            {
+                q: "Nurse Martinez is assessing Mr. Hernandez, who is suspected of having hypokalemia. Which of the following findings would she most likely observe?",
+                options: ["Hypertension.", "Hypoglycemia.", "Hyporeflexia.", "pH below 7.35."],
+                answer: 2
+            },
+            {
+                q: "Nurse Williams is preparing to provide dietary education to several teenage clients. In which situation should Nurse Williams emphasize the importance of avoiding foods high in potassium?",
+                options: ["Albert, an 18-year-old diagnosed with renal disease.", "John, a 16-year-old with an ileostomy.", "Gabriel, a 16-year-old with metabolic acidosis.", "Elena, a 14-year-old who is on diuretic medication."],
+                answer: 0
+            },
+            {
+                q: "Nurse Kelly is explaining to a group of nursing students about different types of fluid losses in patients. She wants to emphasize those that are not easily measurable. Which of the following is classified as an insensible fluid loss?",
+                options: ["Perspiration.", "Urine.", "Gastric drainage.", "Bleeding."],
+                answer: 0
+            },
+            {
+                q: "Nurse Parker is treating Mrs. Evans, who has severe hyponatremia due to syndrome of inappropriate antidiuretic hormone (SIADH). To correct this condition, which type of intravenous solution would be most suitable for Mrs. Evans?",
+                options: ["Normotonic solution.", "Isotonic solution.", "Hypotonic solution.", "Hypertonic solution."],
+                answer: 3
+            },
+            {
+                q: "Nurse Patel is assessing Mr. Thompson, who has various health issues. Nurse Patel is aware that certain conditions can lead to an elevated magnesium level in the blood. Which condition should she recognize as placing Mr. Thompson at risk for hypermagnesemia?",
+                options: ["Having episodes of nausea and vomiting.", "Dealing with renal failure.", "Suffering from hyperadrenalism.", "Experiencing insulin shock."],
+                answer: 1
+            },
+            {
+                q: "Nurse Laura is explaining to Mr. Garcia, a patient with hypertension, how his body responds to a rise in blood pressure. When baroreceptors and stretch receptors inhibit ADH release, what is the resulting effect?",
+                options: ["Increased urine output.", "Enhanced sodium reabsorption.", "Reduced urine output.", "Reduced sodium reabsorption."],
+                answer: 0
+            },
+            {
+                q: "Nurse Lisa is developing a care plan for Mr. Baker, who has been diagnosed with hypercalcemia. Which of the following interventions would be appropriate for managing his condition?",
+                options: ["Administering loop diuretics.", "Encouraging ambulation.", "Administering calcitonin.", "Administering calcium gluconate."],
+                answer: 0
+            },
+            {
+                q: "Nurse Angela is assessing Ms. Brown, a 45-year-old patient, for signs of dehydration. She needs to identify the condition that indicates a decrease in extracellular fluid solute and water. Which type of fluid volume deficit best fits this description?",
+                options: ["Isotonic Fluid Volume Deficit (FVD)", "Hypertonic Fluid Volume Deficit (FVD)", "Isotonic Fluid Volume Excess (FVE)", "Hypotonic Fluid Volume Deficit (FVD)"],
+                answer: 0
+            },
+            {
+                q: "Nurse Jordan is caring for Mr. Lewis, a 52-year-old patient diagnosed with hyponatremia. To manage his condition effectively, Nurse Jordan must implement appropriate nursing interventions. Which of the following should be part of her care plan?",
+                options: ["Providing hypotonic IV fluids.", "Reducing the patient's sodium intake.", "Limiting the patient's fluid consumption.", "Promoting increased water intake."],
+                answer: 2
+            },
+            {
+                q: "Nurse Lewis is providing care for Mr. Parker, who has been diagnosed with hypomagnesemia. Which nursing intervention should Nurse Lewis implement to address this condition?",
+                options: ["Implementing seizure precautions to ensure safety.", "Educating the client on the significance of infection prevention.", "Refraining from using tight tourniquets for blood draws.", "Emphasizing the importance of early ambulation."],
+                answer: 0
+            },
+            {
+                q: "Nurse Kim is monitoring Mr. Reyes, a 68-year-old patient with COPD. To manage his condition effectively, she needs to understand the respiratory regulation of acids and bases. Which component is primarily involved in this regulatory process?",
+                options: ["Hydroxide ions.", "Oxygen levels.", "Carbon dioxide levels.", "Hydrogen ions."],
+                answer: 2
+            },
+            {
+                q: "Nurse Patel is reviewing the lab results of Mr. Thompson, a 67-year-old patient who was admitted with respiratory distress. She notes that his arterial pH is 7.46. How should Nurse Patel interpret this finding?",
+                options: ["Neutrality", "Acidosis", "Homeostasis", "Alkalosis"],
+                answer: 3
+            },
+            {
+                q: "Nurse Harper is monitoring Mr. Jensen, who has been diagnosed with hypomagnesemia. She knows that certain medications can become toxic in patients with low magnesium levels. Which medication should Nurse Harper be most concerned about in this scenario?",
+                options: ["Digoxin", "Calcium gluconate.", "CAPD.", "Lasix"],
+                answer: 0
+            },
+            {
+                q: "Nurse Roberts is reviewing Mr. Anderson's arterial blood gas (ABG) values: pH of 7.34, partial pressure of arterial oxygen of 80 mm Hg, partial pressure of arterial carbon dioxide of 49 mm Hg, and bicarbonate of 23 mEq/L. Based on these results, what intervention should Nurse Roberts implement?",
+                options: ["Administering low-flow oxygen.", "Instructing the client to breathe slowly into a paper bag.", "Encouraging the client to cough and deep breathe.", "Nothing, because these ABG values are within normal limits."],
+                answer: 2
+            },
+            {
+                q: "Nurse Lopez is preparing to administer oral potassium supplements to Mr. Harris for his condition. How should Nurse Lopez administer these supplements?",
+                options: ["Undiluted.", "At bedtime.", "On an empty stomach.", "Diluted."],
+                answer: 3
+            },
+            {
+                q: "Nurse Anderson is caring for a patient admitted with dehydration. The patient has a history of vomiting and diarrhea prior to admission. What foods should Nurse Anderson recommend the patient consume?",
+                options: ["Dairy products and green, leafy vegetables.", "Pork products and canned vegetables.", "Whole grains and nuts.", "Orange juice and bananas."],
+                answer: 3
+            },
+            {
+                q: "Nurse Sam is evaluating Mr. Carter, who is experiencing hypocalcemia. To determine potential causes, she considers the etiologies linked to low calcium levels. Which of the following is not typically associated with hypocalcemia?",
+                options: ["Metastatic bone lesions", "Lack of vitamin D", "Kidney failure", "Insufficient calcium intake"],
+                answer: 0
+            },
+            {
+                q: "Nurse Alvarez is evaluating Mr. Simmons, who is at risk for fluid and electrolyte imbalances. She knows that certain physical assessment parameters are crucial in this evaluation. Which of the following should Nurse Alvarez consider the most important when assessing fluid and electrolyte imbalance?",
+                options: ["Skin turgor", "Respiratory rate", "Capillary refill time", "Blood pressure"],
+                answer: 3
+            },
+            {
+                q: "Nurse Jessica notes that a patient's lab test shows a serum calcium level of 2.5 mEq/L. When the patient, diagnosed with hypocalcemia, develops a carpopedal spasm after a blood pressure cuff is inflated, which assessment data should Nurse Jessica document?",
+                options: ["Tetany", "Positive Trousseau's sign", "Positive Chvostek's sign", "Paresthesia"],
+                answer: 1
+            },
+            {
+                q: "Nurse Carla is assessing Mr. Brown's lab results and notes an elevated serum chloride level. To identify potential underlying conditions, Nurse Carla reviews the patient's history. Which condition is commonly linked to increased serum chloride levels?",
+                options: ["Hypothyroidism", "Chronic respiratory acidosis", "Dehydration", "Chronic kidney disease"],
+                answer: 2
+            },
+            {
+                q: "Nurse Elena is reviewing lab results for Mrs. Patel, a 50-year-old patient. She needs to verify if Mrs. Patel's serum sodium concentration falls within the normal range. What is the typical range for serum sodium concentration?",
+                options: ["From 120 to 125 mEq/L.", "Between 125 and 130 mEq/L.", "From 136 to 145 mEq/L.", "Within the range of 140 to 148 mEq/L."],
+                answer: 2
+            },
+
+            // INFECTION/RESPIRATORY - 30 Questions
+            {
+                q: "Nurse Daniels is admitting Mr. Green, a patient with chronic obstructive pulmonary disease (COPD), to the healthcare facility. To prioritize his care, which nursing diagnosis is most crucial for Mr. Green?",
+                options: ["Activity intolerance related to fatigue.", "Impaired gas exchange related to airflow obstruction.", "Risk for infection related to retained secretions.", "Anxiety related to actual threat to health status."],
+                answer: 1
+            },
+            {
+                q: "Nurse Sarah is attending to a patient with a tracheostomy and a high fever of 103° F (39.4° C). Which intervention is most likely to decrease the client's arterial blood oxygen saturation?",
+                options: ["Encouraging the patient to cough.", "Using incentive spirometry.", "Performing endotracheal suctioning.", "Applying a cooling blanket."],
+                answer: 2
+            },
+            {
+                q: "Nurse Patel is attending to Mr. Thompson, a patient with a chest tube in place following thoracic surgery. During her shift, the chest drainage system accidentally becomes disconnected. What should Nurse Patel plan to do first?",
+                options: ["Secure the chest tube with adhesive tape.", "Immediately clamp the chest tube.", "Submerge the end of the chest tube in a container filled with sterile saline.", "Cover the end with an occlusive dressing and notify the physician."],
+                answer: 2
+            },
+            {
+                q: "Nurse Blake is managing the care of Ms. Roberts, who has been admitted to the intensive care unit and placed on mechanical ventilation after suffering respiratory arrest. The physician has ordered pulse oximetry to monitor her arterial oxygen saturation (SaO2) noninvasively. Which vital sign abnormality could potentially alter the pulse oximetry readings?",
+                options: ["Hypotension", "Fever", "Tachypnea", "Tachycardia"],
+                answer: 0
+            },
+            {
+                q: "Nurse Patel is teaching Mrs. Wilson, a patient with COPD, the technique for pursed-lip breathing. Mrs. Wilson is curious about this breathing method and asks Nurse Patel to explain its purpose. What should Nurse Patel say?",
+                options: ["It helps prevent early airway collapse.", "It increases the strength of inspiratory muscles.", "It reduces the use of accessory breathing muscles.", "It prolongs the inspiratory phase of breathing."],
+                answer: 0
+            },
+            {
+                q: "Nurse Emily is preparing to wean Mr. Thompson from mechanical ventilation. To ensure a safe and effective process, which assessment parameter should she review?",
+                options: ["Previous weaning outcomes.", "Electrocardiogram (ECG) results.", "Fluid intake over the last 24 hours.", "Baseline arterial blood gas (ABG) levels."],
+                answer: 3
+            },
+            {
+                q: "Nurse Williams is attending to Mr. Johnson, a patient with a new tracheostomy. What should be Nurse Williams' first priority in caring for Mr. Johnson?",
+                options: ["Ensuring his airway remains patent.", "Encouraging participation in daily activities.", "Preventing infection.", "Assisting him with communication."],
+                answer: 0
+            },
+            {
+                q: "Nurse Andrews is caring for Mr. Thompson, a patient with COPD. To ensure Mr. Thompson maintains adequate oxygenation, the nurse must choose the most effective nursing action. What should the nurse do?",
+                options: ["Positioning the patient in a semi-Fowler's position.", "Administering a prescribed sedative.", "Encouraging the patient to consume three glasses of fluid daily.", "Applying a high-flow Venturi mask to deliver oxygen."],
+                answer: 0
+            },
+            {
+                q: "Nurse Davis is providing care for Mr. Harris, a patient with chronic obstructive pulmonary disease (COPD). Which nursing intervention would be most appropriate to maintain a patent airway for Mr. Harris?",
+                options: ["Regularly administering large doses of prescribed opioids.", "Limiting fluid intake to 1,000 ml/day.", "Enforcing strict bed rest.", "Instructing the client on performing controlled coughing techniques."],
+                answer: 3
+            },
+            {
+                q: "Nurse Laura is reviewing the ABG results of Mr. Peterson, which show a pH of 7.5, PaCO2 of 26 mm Hg, O2 saturation of 96%, HCO3 of 24 mEq/L, and PaO2 of 94 mm Hg. Based on these values, what would be the most appropriate intervention?",
+                options: ["Instruct the client to breathe into a paper bag.", "Administer prescribed supplemental oxygen.", "Administer a prescribed decongestant.", "Offer the client fluids frequently."],
+                answer: 0
+            },
+            {
+                q: "Nurse Smith is caring for Mr. Rodriguez, a patient diagnosed with Guillain-Barré syndrome. He starts showing signs of respiratory acidosis due to reduced alveolar ventilation. Which set of arterial blood gas (ABG) values would confirm respiratory acidosis?",
+                options: ["pH 7.25; PaCO2 50 mm Hg", "pH 5.0; PaCO2 30 mm Hg", "pH 7.35; PaCO2 40 mm Hg", "pH 7.40; PaCO2 35 mm Hg"],
+                answer: 0
+            },
+            {
+                q: "At 11 p.m., Mr. Johnson is admitted to the emergency department with a respiratory rate of 44 breaths per minute. He appears anxious, and audible wheezes are present. He is immediately given oxygen by face mask and methylprednisolone (Depo-medrol) I.V. By 11:30 p.m., his arterial blood oxygen saturation is 86%, and he continues to wheeze. What should the nurse plan to administer next?",
+                options: ["Albuterol (Proventil).", "Propranolol (Inderal).", "Morphine.", "Alprazolam (Xanax)."],
+                answer: 0
+            },
+            {
+                q: "Nurse Stevens is conducting a home visit for Mrs. Clarke, a patient with advanced lung cancer. During the assessment, Nurse Stevens notes wheezing, bradycardia, and a respiratory rate of 10 breaths per minute. These symptoms are indicative of which condition?",
+                options: ["Hyperventilation", "Semiconsciousness", "Hypoxia", "Delirium"],
+                answer: 2
+            },
+            {
+                q: "Nurse Jackson is preparing to administer I.V. vancomycin (Vancocin) to Mr. Daniels. When preparing to administer this medication, what should the nurse keep in mind?",
+                options: ["Vancomycin should be given over 1 to 2 minutes as an I.V. bolus.", "Vancomycin may potentially cause irreversible neutropenia.", "Vancomycin should be infused over 60 to 90 minutes in a substantial volume of fluid.", "Vancomycin should be administered quickly in minimal fluid."],
+                answer: 2
+            },
+            {
+                q: "Nurse Kim is administering a purified protein derivative (PPD) test to a client. She needs to accurately inform the client about the results. Which of the following statements about PPD tests is correct?",
+                options: ["The PPD results can be read within 12 hours after administration.", "A positive reaction confirms that the client has active tuberculosis.", "A positive reaction shows that the client has been exposed to tuberculosis.", "A negative reaction always rules out the possibility of tuberculosis."],
+                answer: 2
+            },
+            {
+                q: "Nurse Emma is caring for Ms. Green, a client receiving a theophylline preparation to promote bronchodilation. Nurse Emma must closely monitor Ms. Green's serum levels. She knows that the therapeutic concentration for theophylline is:",
+                options: ["10 to 20 mcg/ml", "2 to 5 mcg/ml", "5 to 10 mcg/ml", "1 to 2 mcg/ml"],
+                answer: 0
+            },
+            {
+                q: "Nurse Olivia is assessing the effectiveness of oxygen therapy for Ms. Roberts. To determine how well the therapy is working, which arterial blood gas (ABG) value is the most critical to evaluate?",
+                options: ["The partial pressure of arterial carbon dioxide (PaCO2).", "The partial pressure of arterial oxygen (PaO2).", "The pH level.", "The bicarbonate (HCO3–) concentration."],
+                answer: 1
+            },
+            {
+                q: "Nurse Johnson rushes to Mr. Lee's room when he presses the call light, complaining of difficulty breathing, with an arterial oxygen saturation of 82%. Which oxygen delivery method is most likely to increase his oxygen level?",
+                options: ["A nasal cannula device.", "A face tent apparatus.", "A standard simple mask.", "A non-rebreather oxygen mask."],
+                answer: 3
+            },
+            {
+                q: "Nurse Stevens is caring for John, a 45-year-old patient who has developed respiratory failure. His partial pressure of arterial oxygen (PaO2) is 50 mm Hg, and he has been placed on mechanical ventilation with a fraction of inspired oxygen (FIO2) of 0.9. Nurse Stevens' goal is to reduce the FIO2. What should the target FIO2 be?",
+                options: ["0.7", "0.35", "0.5", "0.21"],
+                answer: 2
+            },
+            {
+                q: "Nurse Taylor administers albuterol (Proventil) to Mr. Johnson, a client with emphysema, as per the physician's order. She monitors him for signs that the medication is effective. Which of the following findings would indicate a therapeutic response to the drug?",
+                options: ["Pupils that are dilated and reactive to light.", "A urine output of 40 mL per hour.", "A heart rate of 100 beats per minute.", "A respiratory rate of 22 breaths per minute."],
+                answer: 3
+            },
+            {
+                q: "Nurse Kelly is about to see Ms. Roberts, a newly assigned client with respiratory alkalosis. Beforehand, she reviews the client's medical history. Which condition could predispose Ms. Roberts to respiratory alkalosis?",
+                options: ["Extreme anxiety", "Type 1 diabetes mellitus", "Myasthenia gravis", "Narcotic overdose"],
+                answer: 0
+            },
+            {
+                q: "Nurse Taylor is reviewing respiratory physiology with a nursing student. She asks the student to identify the term for the amount of air inspired and expired with each breath. What is this called?",
+                options: ["Tidal volume.", "Residual volume.", "Vital capacity.", "Dead-space volume."],
+                answer: 0
+            },
+            {
+                q: "Nurse Lee is assigned to Mr. Johnson, an elderly patient admitted to the acute care unit with influenza. She knows that close monitoring for complications is crucial. What is the most common complication that Nurse Lee should be vigilant about?",
+                options: ["Septicemia", "Pulmonary edema", "Pneumonia", "Meningitis"],
+                answer: 2
+            },
+            {
+                q: "Nurse Lisa is caring for Mr. Anderson, who has a chest tube connected to a closed water-seal drainage system. What action should she include in his plan of care?",
+                options: ["Ensure there is continuous bubbling in the water-seal chamber.", "Position the collection chamber at chest level.", "Measure and record the amount of drainage in the collection chamber.", "Strip the chest tube every hour."],
+                answer: 2
+            },
+            {
+                q: "Nurse Emily is explaining to her students about the various functions that body fluids perform. Which of the following is NOT a function of body fluids?",
+                options: ["Conveying electrical charges throughout the body.", "Providing a cushioning effect for internal organs.", "Facilitating the transport of essential nutrients.", "Aiding in fat metabolism processes."],
+                answer: 3
+            },
+            {
+                q: "Nurse Emma is teaching a health class about factors that influence diastolic blood pressure. Which of the following physiological parameters is the primary determinant of diastolic blood pressure?",
+                options: ["Systemic vascular resistance.", "Cardiac output.", "Baroreceptor activity.", "Renal function."],
+                answer: 0
+            },
+            {
+                q: "Nurse Emily receives a report from a nursing assistant about a client who appears extremely anxious. The vital signs show a respiratory rate of 38 breaths per minute. Emily must identify the most likely acid-base imbalance the client could be experiencing. What is it?",
+                options: ["Suspected respiratory alkalosis.", "Suspected respiratory acidosis.", "Suspected metabolic acidosis.", "Suspected metabolic alkalosis."],
+                answer: 0
+            },
+            {
+                q: "Nurse Emily is overseeing the care of a client receiving chemotherapy. To preemptively manage potential complications, she needs to instruct the nursing assistant on what to report immediately. What should that be?",
+                options: ["Reports of pain experienced during physical therapy.", "Frequent instances of nausea followed by vomiting.", "Inability to consume all the food served for meals.", "Noticeable hair loss during the client's morning care."],
+                answer: 1
+            },
+            {
+                q: "Nurse Sarah is tending to a client in respiratory distress who is on mechanical ventilation. Despite ongoing treatment, arterial blood gas (ABG) results consistently show respiratory acidosis. Which intervention should she anticipate?",
+                options: ["Increase the oxygen concentration settings on the ventilator.", "Lower the oxygen concentration settings for safety.", "Raise the ventilator rate settings from 6 to 10 breaths/minute.", "Reduce the ventilator rate settings from 10 to 6 breaths/minute."],
+                answer: 2
+            },
+            {
+                q: "Nurse Tim is managing the care of a client with diabetic ketoacidosis (DKA). To best allocate responsibilities, he must decide which task can be appropriately delegated to a nursing assistant:",
+                options: ["Evaluate for signs pointing to fluid imbalances.", "Administer intravenous insulin as ordered.", "Perform hourly fingerstick glucose tests.", "Monitor vital signs at 15-minute intervals for unstable patients."],
+                answer: 2
+            },
+
+            // RANDOM MEDICAL-SURGICAL TOPICS - 30 Questions
+            {
+                q: "Nurse Caroline is caring for a client with diabetic neuropathy who describes a burning, electrical-type pain in the lower extremities that hasn't responded well to NSAIDs. Based on her knowledge and experience, she anticipates that the physician will likely order which adjuvant medication for managing this specific type of pain?",
+                options: ["Lorazepam (Ativan)", "Corticosteroids", "Amitriptyline (Elavil)", "Methylphenidate (Ritalin)"],
+                answer: 2
+            },
+            {
+                q: "Nurse Ethan is caring for a client experiencing constant pain and needs to decide on the best medication scheduling strategy to effectively manage the client's symptoms.",
+                options: ["Provide medication prior to any procedures that may exacerbate pain.", "Use an intravenous (IV) bolus method following a thorough pain assessment.", "Give medication on a PRN (as needed) basis at the client's request.", "Administer medication on an around-the-clock basis."],
+                answer: 3
+            },
+            {
+                q: "Nurse Emily is reviewing the medication charts of various patients in her unit. She recognizes that different conditions may require different pain management strategies. Emily contemplates which among her current roster of patients is most likely to be on opioid medication for an extended period.",
+                options: ["A patient experiencing phantom limb pain after an amputation.", "A patient suffering from episodes of trigeminal neuralgia.", "A patient dealing with chronic fibromyalgia.", "A patient diagnosed with advanced pancreatic cancer that is progressing."],
+                answer: 3
+            },
+            {
+                q: "Nurse Emily is caring for Mr. Smith, who is experiencing significant post-surgical pain. Despite his discomfort, Mr. Smith is avoiding pain medication due to his family's concerns about the risk of addiction. They are encouraging him to 'tough it out,' and he is stoically following their advice. Emily considers what aspect of Mr. Smith's pain should be the primary focus of her nursing interventions.",
+                options: ["Sensory", "Cognitive", "Sociocultural", "Behavioral"],
+                answer: 2
+            },
+            {
+                q: "Nurse Karen is attending a seminar on pain management and learning about the guiding principles for treating pain effectively. She listens and reflects on her experiences with patients in pain. She contemplates what the initial consideration should be when applying these principles for pain treatment.",
+                options: ["Accepting and believing the client's own description of their pain.", "Prioritizing the prevention and management of medication side effects.", "Formulating a treatment plan based on the client's goals.", "Employing a multidisciplinary approach that includes various healthcare professionals."],
+                answer: 0
+            },
+            {
+                q: "You are caring for a patient with esophageal cancer. Which task could be delegated to the nursing assistant?",
+                options: ["Assist the patient with oral hygiene.", "Observe the patient's response to feedings.", "Facilitate expression of grief or anxiety.", "Initiate daily weights."],
+                answer: 0
+            },
+            {
+                q: "A 56-year-old patient comes to the walk-in clinic for scant rectal bleeding and intermittent diarrhea and constipation for the past several months. There is a history of polyps and a family history for colorectal cancer. While you are trying to teach about colonoscopy, the patient becomes angry and threatens to leave. What is the priority diagnosis?",
+                options: ["Diarrhea/Constipation related to altered bowel patterns", "Knowledge Deficit related to disease process and diagnostic procedure", "Risk for Fluid Volume Deficit related to rectal bleeding and diarrhea", "Anxiety related to unknown outcomes and perceived threat to body integrity"],
+                answer: 3
+            },
+            {
+                q: "Which patient is at greatest risk for pancreatic cancer?",
+                options: ["An elderly black male with a history of smoking and alcohol use", "A young, white obese female with no known health issues", "A young black male with juvenile onset diabetes", "An elderly white female with a history of pancreatitis"],
+                answer: 0
+            },
+            {
+                q: "For a patient who is experiencing side effects of radiation therapy, which task would be the most appropriate to delegate to a nursing assistant?",
+                options: ["Assist the patient to identify patterns of fatigue.", "Recommend participation in a walking program.", "Report the amount and type of food consumed from the tray.", "Check the skin for redness and irritation after each treatment."],
+                answer: 2
+            },
+            {
+                q: "For a patient on the chemotherapeutic drug vincristine, which of the following side effects should be reported to the physician?",
+                options: ["Fatigue", "Nausea and vomiting", "Paresthesia", "Anorexia"],
+                answer: 2
+            },
+            {
+                q: "For a patient who is receiving chemotherapy, which laboratory result is of particular importance?",
+                options: ["WBC", "PT and PTT", "Electrolytes", "BUN"],
+                answer: 0
+            },
+            {
+                q: "Nurse April is teaching a client who suspects that she has a lump in her breast. The nurse instructs the client that a diagnosis of breast cancer is confirmed by:",
+                options: ["Breast self-examination", "Mammography", "Fine needle aspiration", "Chest X-ray"],
+                answer: 2
+            },
+            {
+                q: "Nurse Lucia is providing breast cancer education at a community facility. The American Cancer Society recommends that women get mammograms:",
+                options: ["Yearly after age 40", "After the birth of the first child and every 2 years thereafter", "After the first menstrual period and annually thereafter", "Every 3 years between ages 20 and 40 and annually thereafter"],
+                answer: 0
+            },
+            {
+                q: "A 35-year-old client has been receiving chemotherapy to treat cancer. Which assessment finding suggests that the client has developed stomatitis (inflammation of the mouth)?",
+                options: ["White, cottage cheese–like patches on the tongue", "Yellow tooth discoloration", "Red, open sores on the oral mucosa", "Rust-colored sputum"],
+                answer: 2
+            },
+            {
+                q: "What should a male client over age 52 do to help ensure early identification of prostate cancer?",
+                options: ["Have a digital rectal examination and prostate-specific antigen (PSA) test done yearly", "Have a transrectal ultrasound every 5 years", "Perform monthly testicular self-examinations", "Have a CBC, BUN, and creatinine levels checked yearly"],
+                answer: 0
+            },
+            {
+                q: "Mr. Johnson, a 61-year-old male, presents to the emergency department reporting severe, crushing chest pain radiating to his left shoulder and arm. He is diagnosed with an acute myocardial infarction. The physician orders oxygen 4L/min via nasal cannula, blood work, chest x-ray, ECG, and morphine 2mg IV. Which intervention should Nurse Thompson prioritize?",
+                options: ["Administer morphine 2mg IV to relieve chest pain.", "Obtain blood samples for laboratory analysis.", "Perform a 12-lead ECG to assess cardiac activity.", "Administer oxygen 4L/min via nasal cannula."],
+                answer: 3
+            },
+            {
+                q: "Mr. Johnson is scheduled for a cardiac catheterization with contrast dye. Nurse Evans is completing the pre-procedure assessment. Which assessment is of utmost importance before this procedure?",
+                options: ["Assessment of baseline peripheral pulses.", "Measurement of height and weight.", "Inquiry about allergies to iodine or shellfish.", "Monitoring of intake and output."],
+                answer: 2
+            },
+            {
+                q: "Ms. Johnson visits the clinic and tells Nurse Brown about experiencing recurring discomfort. Nurse Brown knows it is important to assess for potential cardiac issues. Which of the following symptoms described by Ms. Johnson would Nurse Brown most closely associate with coronary artery disease (CAD)?",
+                options: ["Difficulty falling asleep and staying asleep.", "Recurring pain or discomfort in the chest, arms, or jaw.", "Persistent headaches.", "Frequent episodes of diarrhea."],
+                answer: 1
+            },
+            {
+                q: "Mrs. Davis is experiencing symptoms suggestive of coronary artery disease (CAD). Nurse White is explaining the diagnostic process to her. Which of the following procedures or tests can be used to diagnose CAD?",
+                options: ["Cardiac catheterization.", "Electrocardiogram (ECG).", "All of the choices.", "Treadmill exercise stress test."],
+                answer: 2
+            },
+            {
+                q: "Nurse Peterson is explaining the underlying pathophysiology of coronary artery disease (CAD) to a group of nursing students. What should Nurse Peterson identify as the most common etiology of CAD?",
+                options: ["Atherosclerosis.", "Diabetes mellitus (DM).", "Renal failure.", "Myocardial infarction (MI)."],
+                answer: 0
+            },
+            {
+                q: "Nurse Lewis is reviewing ECG interpretation. When analyzing the P wave, which of the following statements is NOT accurate regarding its characteristics?",
+                options: ["Its duration is typically 0.11 seconds or less.", "It reflects the electrical impulse originating from the SA node.", "It represents atrial muscle depolarization.", "It indicates the electrical impulse originating from the AV node."],
+                answer: 3
+            },
+            {
+                q: "Nurse Patel is initiating intravenous heparin therapy for Mr. Davis. To ensure patient safety, Nurse Patel confirms the availability of a specific antidote on the unit. Which medication must be readily accessible when administering heparin?",
+                options: ["Protamine sulfate.", "Vitamin K.", "Aminocaproic acid.", "Potassium chloride."],
+                answer: 0
+            },
+            {
+                q: "Mr. Smith, with no prior cardiac history, presents to the clinic with flu-like symptoms and suddenly reports chest pain. Nurse Davis needs to differentiate between cardiac and non-cardiac causes. Which question would best assist Nurse Davis in determining if the pain is likely non-cardiac in origin?",
+                options: ["Can you rate the pain on a scale of 1 to 10, with 10 being the worst?", "Can you describe the pain to me?", "Have you ever experienced this type of pain before?", "Does the pain worsen when you take a deep breath?"],
+                answer: 3
+            },
+            {
+                q: "Nurse Garcia is assessing Mrs. Rodriguez, who has a history of hypertension. To ensure an accurate blood pressure reading, Nurse Garcia takes several precautions. Which of the following should Nurse Garcia avoid to prevent a falsely elevated reading?",
+                options: ["Using a cuff with a bladder that encircles at least 80% of the limb.", "Measuring the blood pressure after the patient has been sitting quietly for 5 minutes.", "Positioning the patient seated with their arm at heart level.", "Taking a blood pressure within 15 minutes of caffeine ingestion."],
+                answer: 3
+            },
+            {
+                q: "Mr. Davis is receiving thrombolytic medication following a myocardial infarction. Nurse Kelly explains the purpose of this treatment. Which explanation is most accurate?",
+                options: ["The medication will prevent kidney failure.", "The medication will treat potential heart rhythm problems.", "The medication will dissolve any existing blood clots.", "The medication will help maintain proper fluid balance."],
+                answer: 2
+            },
+            {
+                q: "During a community health fair, Nurse Williams is discussing prevalent health concerns in the United States. Which of the following conditions should Nurse Williams identify as the leading cause of mortality in the US population?",
+                options: ["Hepatic failure.", "Malignant neoplasms (cancer).", "Coronary artery disease (CAD).", "Renal failure."],
+                answer: 2
+            },
+            {
+                q: "Nurse Evans is monitoring Mr. Johnson, who is connected to a continuous cardiac monitor. The monitor alarm suddenly activates, and Nurse Evans observes a flat line on the screen, indicating no electrical activity. What is the priority nursing action for Nurse Evans?",
+                options: ["Contact the attending physician.", "Assess the patient's condition and verify proper lead placement.", "Activate the recording function on the electrocardiogram machine.", "Initiate a code blue."],
+                answer: 1
+            },
+            {
+                q: "Nurse Kelly is discussing coronary artery disease (CAD) risk factors with a patient. She emphasizes the importance of managing modifiable risks. Which of the following should Nurse Kelly identify as a modifiable risk factor for CAD?",
+                options: ["Obesity.", "Genetic predisposition.", "Chronological age.", "Biological sex."],
+                answer: 0
+            },
+            {
+                q: "Nurse Patel is conducting a health promotion session and discussing non-modifiable risk factors for coronary artery disease (CAD). Which of the following risk factors should Nurse Patel identify as non-modifiable?",
+                options: ["Hypertension.", "Cigarette smoking.", "Diabetes mellitus.", "Genetic predisposition."],
+                answer: 3
+            },
+            {
+                q: "Nurse Smith is providing dietary education to Mr. Anderson, who has been diagnosed with coronary artery disease (CAD). Which of the following dietary recommendations should Nurse Smith emphasize to Mr. Anderson?",
+                options: ["Consuming three balanced meals per day.", "Increasing consumption of complex carbohydrates.", "Avoiding consumption of very large meals.", "Restricting sodium intake to 7 grams daily."],
+                answer: 2
+            }
+        ];
+
+        const examForm = document.getElementById('examForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const examContainer = document.getElementById('examContainer');
+        const resultContainer = document.getElementById('resultContainer');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const scoreText = document.getElementById('scoreText');
+        const restartBtn = document.getElementById('restartBtn');
+        const restartBtn2 = document.getElementById('restartBtn2');
+        const progressFill = document.getElementById('progressFill');
+        const reviewBtn = document.getElementById('reviewBtn');
+        const reviewContainer = document.getElementById('reviewContainer');
+        const reviewContent = document.getElementById('reviewContent');
+        const backToResults = document.getElementById('backToResults');
+        const questionNavigator = document.getElementById('questionNavigator');
+        const questionNumbers = document.getElementById('questionNumbers');
+        
+        let userAnswers = [];
+        let currentQuestion = 0;
+        let shuffledQuestions = [];
+
+        // Fisher-Yates shuffle algorithm
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function initializeQuestions() {
+            shuffledQuestions = shuffleArray(questions);
+        }
+
+        function createNavigator() {
+            questionNumbers.innerHTML = '';
+            shuffledQuestions.forEach((_, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'question-number-btn';
+                btn.textContent = index + 1;
+                btn.dataset.questionIndex = index;
+                btn.addEventListener('click', () => scrollToQuestion(index));
+                questionNumbers.appendChild(btn);
+            });
+        }
+
+        function updateNavigator() {
+            const buttons = questionNumbers.querySelectorAll('.question-number-btn');
+            buttons.forEach((btn, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                btn.classList.toggle('answered', selected !== null);
+                btn.classList.remove('current');
+            });
+
+            // Highlight current visible question
+            updateCurrentQuestion();
+        }
+
+        function updateCurrentQuestion() {
+            const questionContainers = document.querySelectorAll('.question-container');
+            const buttons = questionNumbers.querySelectorAll('.question-number-btn');
+            
+            let currentIndex = 0;
+            const scrollPosition = window.scrollY + window.innerHeight / 3;
+            
+            questionContainers.forEach((container, index) => {
+                const rect = container.getBoundingClientRect();
+                const containerTop = rect.top + window.scrollY;
+                if (scrollPosition >= containerTop) {
+                    currentIndex = index;
+                }
+            });
+            
+            buttons.forEach((btn, index) => {
+                btn.classList.toggle('current', index === currentIndex);
+            });
+            currentQuestion = currentIndex;
+        }
+
+        function scrollToQuestion(index) {
+            const questionContainers = document.querySelectorAll('.question-container');
+            if (questionContainers[index]) {
+                questionContainers[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        window.addEventListener('scroll', updateCurrentQuestion);
+
+        function renderQuestions() {
+            examForm.innerHTML = '';
+            shuffledQuestions.forEach((question, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-container';
+                
+                const questionNumber = document.createElement('div');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `Question ${index + 1}`;
+                
+                const questionText = document.createElement('div');
+                questionText.className = 'question-text';
+                questionText.textContent = question.q;
+                
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'options';
+                
+                question.options.forEach((option, optIndex) => {
+                    const optionLabel = document.createElement('label');
+                    optionLabel.className = 'option';
+                    
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = `q${index}`;
+                    radio.value = optIndex;
+                    
+                    const labelText = document.createElement('span');
+                    labelText.textContent = `${String.fromCharCode(65 + optIndex)}. ${option}`;
+                    
+                    optionLabel.appendChild(radio);
+                    optionLabel.appendChild(labelText);
+                    optionsDiv.appendChild(optionLabel);
+                });
+                
+                questionDiv.appendChild(questionNumber);
+                questionDiv.appendChild(questionText);
+                questionDiv.appendChild(optionsDiv);
+                examForm.appendChild(questionDiv);
+            });
+        }
+
+        function updateProgress() {
+            const totalQuestions = shuffledQuestions.length;
+            let answeredQuestions = 0;
+            
+            shuffledQuestions.forEach((_, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                if (selected) answeredQuestions++;
+            });
+            
+            const percentage = (answeredQuestions / totalQuestions) * 100;
+            progressFill.style.width = percentage + '%';
+            updateNavigator();
+        }
+
+        examForm.addEventListener('change', updateProgress);
+
+        submitBtn.addEventListener('click', () => {
+            let score = 0;
+            let answered = 0;
+            userAnswers = [];
+            
+            shuffledQuestions.forEach((question, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                if (selected) {
+                    answered++;
+                    const userAnswer = parseInt(selected.value);
+                    userAnswers.push(userAnswer);
+                    if (userAnswer === question.answer) {
+                        score++;
+                    }
+                } else {
+                    userAnswers.push(null);
+                }
+            });
+            
+            if (answered < shuffledQuestions.length) {
+                alert(`Please answer all questions. You have ${shuffledQuestions.length - answered} unanswered question(s).`);
+                return;
+            }
+            
+            const percentage = Math.round((score / shuffledQuestions.length) * 100);
+            const passing = percentage >= 75;
+            
+            examContainer.classList.add('hide');
+            resultContainer.classList.add('show');
+            questionNavigator.classList.add('hide-navigator');
+            
+            scoreDisplay.textContent = `${score} / ${shuffledQuestions.length}`;
+            scoreDisplay.className = passing ? 'score passing' : 'score failing';
+            
+            const badgeClass = passing ? 'badge-pass' : 'badge-fail';
+            const statusText = passing ? '🎉 Congratulations! You Passed!' : '😔 Unfortunately, You Did Not Pass';
+            
+            scoreText.innerHTML = `
+                <div class="result-badge ${badgeClass}">
+                    ${statusText}
+                </div>
+                <div style="font-size: 1.5em; margin: 20px 0;">
+                    <strong>Your Score: ${percentage}%</strong>
+                </div>
+                <div style="color: #6b7280; font-size: 1.1em;">
+                    ✓ Correct Answers: ${score}<br>
+                    ✗ Wrong Answers: ${shuffledQuestions.length - score}<br>
+                    📊 Passing Score: 75%
+                </div>
+            `;
+        });
+
+        reviewBtn.addEventListener('click', () => {
+            resultContainer.classList.remove('show');
+            reviewContainer.classList.add('show');
+            questionNavigator.classList.add('hide-navigator');
+            generateReview();
+            window.scrollTo(0, 0);
+        });
+
+        backToResults.addEventListener('click', () => {
+            reviewContainer.classList.remove('show');
+            resultContainer.classList.add('show');
+            questionNavigator.classList.add('hide-navigator');
+            window.scrollTo(0, 0);
+        });
+
+        function generateReview() {
+            reviewContent.innerHTML = '';
+            
+            shuffledQuestions.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === question.answer;
+                
+                const reviewDiv = document.createElement('div');
+                reviewDiv.className = `review-question ${isCorrect ? 'correct' : 'incorrect'}`;
+                
+                const header = document.createElement('div');
+                header.className = 'review-header';
+                header.innerHTML = `
+                    <span style="font-weight: bold; font-size: 1.1em; color: #7c3aed;">Question ${index + 1}</span>
+                    <span class="review-status ${isCorrect ? 'correct' : 'incorrect'}">
+                        ${isCorrect ? '✓ Correct' : '✗ Incorrect'}
+                    </span>
+                `;
+                
+                const questionText = document.createElement('div');
+                questionText.className = 'review-question-text';
+                questionText.textContent = question.q;
+                
+                reviewDiv.appendChild(header);
+                reviewDiv.appendChild(questionText);
+                
+                if (!isCorrect) {
+                    const yourAnswerDiv = document.createElement('div');
+                    yourAnswerDiv.className = 'review-answer wrong-answer';
+                    yourAnswerDiv.innerHTML = `
+                        <span class="answer-label your-answer">Your Answer:</span>
+                        ${String.fromCharCode(65 + userAnswer)}. ${question.options[userAnswer]}
+                    `;
+                    reviewDiv.appendChild(yourAnswerDiv);
+                }
+                
+                const correctAnswerDiv = document.createElement('div');
+                correctAnswerDiv.className = `review-answer ${isCorrect ? 'user-answer correct-answer' : 'correct-answer'}`;
+                correctAnswerDiv.innerHTML = `
+                    <span class="answer-label correct-label">${isCorrect ? 'Your Answer (Correct):' : 'Correct Answer:'}</span>
+                    ${String.fromCharCode(65 + question.answer)}. ${question.options[question.answer]}
+                `;
+                reviewDiv.appendChild(correctAnswerDiv);
+                
+                reviewContent.appendChild(reviewDiv);
+            });
+        }
+        
+        function restartExam() {
+            // Shuffle questions for new exam
+            initializeQuestions();
+            
+            examForm.reset();
+            userAnswers = [];
+            examContainer.classList.remove('hide');
+            resultContainer.classList.remove('show');
+            reviewContainer.classList.remove('show');
+            questionNavigator.classList.remove('hide-navigator');
+            progressFill.style.width = '0%';
+            
+            // Re-render with new shuffled questions
+            createNavigator();
+            renderQuestions();
+            updateNavigator();
+            window.scrollTo(0, 0);
+        }
+
+        restartBtn.addEventListener('click', restartExam);
+        restartBtn2.addEventListener('click', restartExam);
+        
+        // Initialize on first load
+        initializeQuestions();
+        createNavigator();
+        renderQuestions();
+        updateNavigator();
+    </script>
+</body>
+</html>
